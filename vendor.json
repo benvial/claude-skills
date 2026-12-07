@@ -1,7 +1,7 @@
 {
   "caveman": {
     "repo": "JuliusBrussee/caveman",
-    "ref": "a192894723a8f47e7f504c7b5041967ff1f18e55",
+    "ref": "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
     "license": [
       "LICENSE",
       "LICENSE-MIT"
@@ -15,7 +15,7 @@
   },
   "mattpocock": {
     "repo": "mattpocock/skills",
-    "ref": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+    "ref": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
     "license": [
       "LICENSE"
     ],
@@ -23,7 +23,7 @@
   },
   "impeccable": {
     "repo": "pbakaus/impeccable",
-    "ref": "d41d9860b0094dcb68030657da63461212835aaa",
+    "ref": "d94baf8aebc4a470f0e81cddcb0795d7bf4b76a8",
     "license": [
       "LICENSE"
     ],
@@ -40,7 +40,7 @@
   },
   "python-skills": {
     "repo": "wdm0006/python-skills",
-    "ref": "4ee48eb8a54b722e7c78da5e0aca8187eedbf988",
+    "ref": "28a36995fdcf862752598873a2abc3eef550de1c",
     "license": [
       "LICENSE"
     ],
@@ -50,7 +50,7 @@
   },
   "avoid-ai-writing": {
     "repo": "conorbronsdon/avoid-ai-writing",
-    "ref": "a5d6bae7c0d762dbcff74ca86c17a7ac9fee4151",
+    "ref": "76f901c5eb8be037b7c2701c81bd210c5bd33945",
     "license": [
       "LICENSE"
     ],

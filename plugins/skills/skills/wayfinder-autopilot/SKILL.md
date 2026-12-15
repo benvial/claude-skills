@@ -23,6 +23,7 @@ All of them hold, except for the overrides below.
 - **Sole writer.** You alone write `map.md`, `GLOSSARY.md`, `docs/adr/`, and every `Status:` / `Blocked by:` line. A subagent writes only its own ticket's `## Answer` and the files that answer links to (and, in step 5, code in its own worktree). It returns glossary terms and ADR drafts in its final message for you to write.
 - **Research notes** live where the tracker doc says. For the local-markdown tracker: `.scratch/<effort>/research/<name>.md`, linked from the ticket, never on a branch.
 - **Destination.** Default: the spec implemented on an integration branch with the suite green. When the user's idea names a different destination, use theirs and trim the steps to it.
+- **Budget.** A budget comes only from the user or the calling skill; record it in the map's Notes. Without one, run to the destination. Check usage (the weekly %, or `claude -p "/usage"`) at every merge. Stop cleanly at the budget, or at about 95 % weekly usage in every case, since hitting the limit kills agents mid-work: no agent running, each unfinished ticket carries a `Paused:` note naming its branch and its last verified check, and the report gives the estimate to finish. The parallel rules in step 5 are what keep cost down; the stop is only a floor.
 - **Decide, then build.** Map tickets (steps 1–2) produce decisions. A `task` ticket may change the local environment (venv, scratch files) to unblock a decision. Code changes start in step 5.
 
 ## Steps
@@ -39,7 +40,7 @@ Done when every question you can state precisely is a ticket, and everything els
 
 ### 2. Work the map frontier in waves
 
-1. Query the frontier. Claim every ticket on it.
+1. Query the frontier. Claim up to the parallel cap (see "Running agents in parallel" under step 5); the rest wait for the next slot.
 2. Dispatch one background subagent per claimed ticket, all in one message. The prompt is context pointers only: the ticket path, `map.md`, `GLOSSARY.md`, `docs/adr/`, plus these rules:
    - resolve as the ticket's `Type:` line says: `grilling` calls the Skill tool for `grilling` and `domain-modeling` and plays both sides (ask, recommend, accept); `research` calls `research`; `prototype` calls `prototype` and judges the artifact against the destination; `task` does the work;
    - apply the standing answer and the Assumptions rule;
@@ -84,9 +85,18 @@ Dispatch by **agent type**, so the expensive model only does the judgement work:
 - lookups (finding files and usages, reading logs and job results, watching long jobs): the `scout` agent, or `Explore` for a wide search;
 - decision tickets, the spec, `code-review` and hard numerical debugging: the default subagent, on your own model.
 
-Redo an `implementer` ticket on the default subagent when it reports a loosened check, skips one, or fails the same ticket twice. Where these agents are not installed, fall back to the default subagent with `model: "sonnet"` for implementation and `"haiku"` for lookups. Record in the report which tickets ran on which agent.
+Redo an `implementer` ticket on the default subagent when it reports a loosened or skipped check: that is a correctness risk. When it fails the same ticket twice, first find out why. If the cause is the environment (lock, disk, a missing tool) or the spec, a stronger model will not help: fix the cause, or record the ticket as open with the exact failure and move on. Redo on the default subagent only when the work itself is too hard for the implementer. An implementer that stops early with the ticket unfinished is continued with SendMessage, keeping its context, not replaced by a fresh agent. Where these agents are not installed, fall back to the default subagent with `model: "sonnet"` for implementation and `"haiku"` for lookups. Record in the report which tickets ran on which agent.
 
 Implementer worktrees are fresh checkouts, so local-only agent files (`.scratch/`, `GLOSSARY.md`, `docs/adr/`, anything in `.git/info/exclude`) are missing from them. Give every subagent **absolute paths into the main checkout** for the spec, its ticket, the glossary and the ADRs.
+
+#### Running agents in parallel
+
+Parallel agents save wall-clock time only while each one has the machine and state it needs. Waiting agents still cost tokens.
+
+- **Cap.** Run at most N agents that build or test at the same time, with N = cores ÷ build jobs per agent (typically 2–3 on an 8-core host), and set the build-job count in every brief. Agents that only read and write tickets are capped by the budget, not by cores.
+- **Isolate shared state before going parallel.** List what the agents would share: a virtualenv or editable install, a build or target directory, ports, result directories, a remote harness. Give each agent its own copy (for example a per-worktree venv; uv hardlinks from its cache, so copies are cheap). A lock may guard a short step, never a long test run. When the state cannot be split, run those tickets one at a time.
+- **Pair tickets by the code they touch.** Tickets that edit the same files run in different slots, so merges stay small.
+- **No paid waiting.** Agents wait for long jobs through background commands or Monitor with long intervals, never by polling. An agent blocked for more than about 15 minutes on something outside its ticket reports and stops.
 
 When an implementer finds the spec wrong or incomplete, it reports back instead of improvising. You amend the owning decision ticket, then the spec, then the affected implementation tickets, and redispatch.
 
@@ -104,6 +114,7 @@ Check that:
 Report to the user, referring to tickets by name:
 
 - the integration branch, with test and lint results;
+- the budget and what was spent, with which tickets ran on which agent;
 - the decisions;
 - every Assumption, with its ticket;
 - anything skipped or failing, quoted exactly.
